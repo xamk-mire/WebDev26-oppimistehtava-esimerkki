@@ -7,18 +7,27 @@ public enum DeviceStatus
     Offline
 }
 
+public enum DeviceType
+{
+    Watering,
+    Light,
+    MoistureSensor,
+    TemperatureSensor,
+    HumiditySensor,
+    LightSensor
+}
+
 public class Device
 {
     public int Id { get; set; }
+    public DeviceType Type { get; set; }
     public DeviceStatus Status { get; set; } = DeviceStatus.Ok;
     public int Battery { get; set; }
     public bool Watering { get; set; }
     public int Moisture { get; set; }
 
-    public int PlantId { get; set; }
-    public Plant Plant { get; set; } = default!;
+    public ICollection<Plant> Plants { get; set; } = new List<Plant>();
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 }
-

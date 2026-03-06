@@ -4,7 +4,7 @@ using Moisture.Backend.Api.Repositories;
 
 namespace Moisture.Backend.Api.Services;
 
-public class PlantsService(IPlantsRepository repo) : IPlantsService
+public class PlantsService(IPlantsRepository repo, IDevicesRepository devicesRepo) : IPlantsService
 {
     public async Task<PagedPlantsResponseDto> ListAsync(
         string? q,
@@ -22,15 +22,8 @@ public class PlantsService(IPlantsRepository repo) : IPlantsService
 
         var (items, total) = await repo.ListAsync(
             q, status, watering, species, sort, order, offset, limit, cancellationToken);
-
         var dtoItems = items.Select(p => p.ToDto()).ToList();
-
-        return new PagedPlantsResponseDto(
-            Total: total,
-            Offset: offset,
-            Limit: limit,
-            Items: dtoItems
-        );
+        return new PagedPlantsResponseDto(Total: total, Offset: offset, Limit: limit, Items: dtoItems);
     }
 
     public async Task<PlantDto?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
@@ -39,34 +32,73 @@ public class PlantsService(IPlantsRepository repo) : IPlantsService
         return plant?.ToDto();
     }
 
-    public async Task<PlantDto> CreateAsync(PlantDto plantDto, CancellationToken cancellationToken = default)
+    public async Task<PlantDto> CreateAsync(CreatePlantRequestDto dto, CancellationToken cancellationToken = default)
     {
-        var entity = new Plant
+        if (string.IsNullOrWhiteSpace(dto.Name))
+            throw new ArgumentException("Name is required.", nameof(dto));
+        if (string.IsNullOrWhiteSpace(dto.Species))
+            throw new ArgumentException("Species is required.", nameof(dto));
+
+        if (dto.DeviceIds is { Count: > 0 })
         {
-            Name = plantDto.Name,
-            Species = plantDto.Species,
-            Location = plantDto.Location,
-            Notes = plantDto.Notes,
-            Device = new Device
+            foreach (var deviceId in dto.DeviceIds)
             {
-                Status = Enum.TryParse<DeviceStatus>(plantDto.Device.Status, true, out var s) ? s : DeviceStatus.Ok,
-                Battery = plantDto.Device.Battery,
-                Watering = plantDto.Device.Watering,
-                Moisture = plantDto.Device.Moisture
+                var device = await devicesRepo.GetByIdAsync(deviceId, cancellationToken);
+                if (device is null)
+                    throw new ArgumentException($"Device not found: {deviceId}.", nameof(dto));
             }
+        }
+
+        var plant = new Plant
+        {
+            Name = dto.Name.Trim(),
+            Species = dto.Species.Trim(),
+            Location = string.IsNullOrWhiteSpace(dto.Location) ? null : dto.Location.Trim(),
+            Notes = string.IsNullOrWhiteSpace(dto.Notes) ? null : dto.Notes.Trim()
         };
 
-        var saved = await repo.AddAsync(entity, cancellationToken);
+        var saved = await repo.AddAsync(plant, cancellationToken);
+
+        if (dto.DeviceIds is { Count: > 0 })
+        {
+            foreach (var deviceId in dto.DeviceIds)
+                await repo.AddDeviceToPlantAsync(saved.Id, deviceId, cancellationToken);
+            var updated = await repo.GetByIdAsync(saved.Id, cancellationToken);
+            return updated!.ToDto();
+        }
+
         return saved.ToDto();
+    }
+
+    public async Task<PlantDto?> UpdateAsync(int id, UpdatePlantRequestDto dto, CancellationToken cancellationToken = default)
+    {
+        if (dto.Name is { } n && string.IsNullOrWhiteSpace(n))
+            throw new ArgumentException("Name cannot be empty.", nameof(dto));
+        if (dto.Species is { } s && string.IsNullOrWhiteSpace(s))
+            throw new ArgumentException("Species cannot be empty.", nameof(dto));
+
+        var plant = await repo.UpdateAsync(id, dto, cancellationToken);
+        return plant?.ToDto();
     }
 
     public Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default)
         => repo.DeleteAsync(id, cancellationToken);
 
-    public async Task<PlantDto?> ToggleWaterAsync(int id, CancellationToken cancellationToken = default)
+    public async Task<PlantDto?> ToggleWaterAsync(int id, int? deviceId, CancellationToken cancellationToken = default)
     {
-        var plant = await repo.ToggleWaterAsync(id, cancellationToken);
+        var plant = await repo.ToggleWaterAsync(id, deviceId, cancellationToken);
         return plant?.ToDto();
     }
-}
 
+    public async Task<IReadOnlyList<DeviceDto>?> GetDevicesByPlantIdAsync(int plantId, CancellationToken cancellationToken = default)
+    {
+        var devices = await repo.GetDevicesByPlantIdAsync(plantId, cancellationToken);
+        return devices?.Select(PlantMapping.ToDto).ToList();
+    }
+
+    public Task<AddDeviceToPlantResult> AddDeviceToPlantAsync(int plantId, int deviceId, CancellationToken cancellationToken = default)
+        => repo.AddDeviceToPlantAsync(plantId, deviceId, cancellationToken);
+
+    public Task<bool> RemoveDeviceFromPlantAsync(int plantId, int deviceId, CancellationToken cancellationToken = default)
+        => repo.RemoveDeviceFromPlantAsync(plantId, deviceId, cancellationToken);
+}

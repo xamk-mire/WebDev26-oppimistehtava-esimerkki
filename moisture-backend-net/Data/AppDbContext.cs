@@ -22,17 +22,21 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         modelBuilder.Entity<Plant>(entity =>
         {
             entity.HasKey(p => p.Id);
-
-            entity.HasOne(p => p.Device)
-                .WithOne(d => d.Plant)
-                .HasForeignKey<Device>(d => d.PlantId)
-                .OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<Device>(entity =>
         {
             entity.HasKey(d => d.Id);
+            entity.Property(d => d.Type).HasConversion<string>();
         });
+
+        // Implicit many-to-many (junction table created by EF)
+        modelBuilder.Entity<Plant>()
+            .HasMany(p => p.Devices)
+            .WithMany(d => d.Plants)
+            .UsingEntity<Dictionary<string, object>>(
+                "PlantDevice",
+                j => j.HasOne<Device>().WithMany().HasForeignKey("DeviceId"),
+                j => j.HasOne<Plant>().WithMany().HasForeignKey("PlantId"));
     }
 }
-

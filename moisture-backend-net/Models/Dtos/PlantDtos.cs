@@ -2,21 +2,28 @@ using Moisture.Backend.Api.Models.Entities;
 
 namespace Moisture.Backend.Api.Models.Dtos;
 
-public record DeviceDto(
-    int Id,
-    string Status,
-    int Battery,
-    bool Watering,
-    int Moisture
-);
-
 public record PlantDto(
     int Id,
     string Name,
     string Species,
     string? Location,
     string? Notes,
-    DeviceDto Device
+    IReadOnlyList<DeviceDto> Devices
+);
+
+public record UpdatePlantRequestDto(
+    string? Name,
+    string? Species,
+    string? Location,
+    string? Notes
+);
+
+public record CreatePlantRequestDto(
+    string Name,
+    string Species,
+    string? Location,
+    string? Notes,
+    IReadOnlyList<int>? DeviceIds
 );
 
 public record PagedPlantsResponseDto(
@@ -28,23 +35,28 @@ public record PagedPlantsResponseDto(
 
 public static class PlantMapping
 {
+    public static DeviceDto ToDto(this Device d)
+    {
+        return new DeviceDto(
+            d.Id,
+            d.Type,
+            d.Status,
+            d.Battery,
+            d.Watering,
+            d.Moisture
+        );
+    }
+
     public static PlantDto ToDto(this Plant plant)
     {
-        var d = plant.Device;
+        var devices = plant.Devices?.Select(ToDto).ToList() ?? new List<DeviceDto>();
         return new PlantDto(
             plant.Id,
             plant.Name,
             plant.Species,
             plant.Location,
             plant.Notes,
-            new DeviceDto(
-                d.Id,
-                d.Status.ToString().ToLowerInvariant(),
-                d.Battery,
-                d.Watering,
-                d.Moisture
-            )
+            devices
         );
     }
 }
-

@@ -1,3 +1,5 @@
+using System.Text;
+using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -6,28 +8,33 @@ using Moisture.Backend.Api.Data;
 using Moisture.Backend.Api.Repositories;
 using Moisture.Backend.Api.Services;
 using Scalar.AspNetCore;
-using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Controllers-kerros
-builder.Services.AddControllers();
+builder
+    .Services.AddControllers()
+    .AddJsonOptions(opts =>
+    {
+        opts.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+    });
 
 // CORS React-frontendille
 builder.Services.AddCors(options =>
 {
     options.AddDefaultPolicy(policy =>
     {
-        policy.WithOrigins("http://localhost:5173")
-              .AllowAnyHeader()
-              .AllowAnyMethod();
+        policy.WithOrigins("http://localhost:5173").AllowAnyHeader().AllowAnyMethod();
     });
 });
 
 // Data: EF Core + PostgreSQL
 var connectionString =
-    builder.Configuration.GetConnectionString("DefaultConnection") ??
-    builder.Configuration["DATABASE_URL"];
+    builder.Configuration.GetConnectionString("DefaultConnection")
+    ?? builder.Configuration["DATABASE_URL"];
+
+//var connectionString =
+//   Environment.GetEnvironmentVariable("DATABASE_URL");
 
 builder.Services.AddDbContext<AppDbContext>(options =>
 {
@@ -41,7 +48,8 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 var jwtKey = builder.Configuration["JWT_SECRET"] ?? "dev-secret-change-me";
 var keyBytes = Encoding.UTF8.GetBytes(jwtKey);
 
-builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+builder
+    .Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
         options.TokenValidationParameters = new TokenValidationParameters
@@ -49,7 +57,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             ValidateIssuer = false,
             ValidateAudience = false,
             ValidateIssuerSigningKey = true,
-            IssuerSigningKey = new SymmetricSecurityKey(keyBytes)
+            IssuerSigningKey = new SymmetricSecurityKey(keyBytes),
         };
     });
 
@@ -63,10 +71,12 @@ builder.Services.AddSwaggerGen(c =>
 // Repositories-kerros
 builder.Services.AddScoped<IAuthRepository, AuthRepository>();
 builder.Services.AddScoped<IPlantsRepository, PlantsRepository>();
+builder.Services.AddScoped<IDevicesRepository, DevicesRepository>();
 
 // Services-kerros
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IPlantsService, PlantsService>();
+builder.Services.AddScoped<IDevicesService, DevicesService>();
 
 var app = builder.Build();
 
@@ -95,4 +105,3 @@ app.MapGet("/api/health", () => Results.Json(new
 }));
 */
 app.Run("http://0.0.0.0:8001");
-

@@ -39,11 +39,12 @@ namespace Moisture.Backend.Api.Migrations
                     b.Property<int>("Moisture")
                         .HasColumnType("integer");
 
-                    b.Property<int>("PlantId")
-                        .HasColumnType("integer");
-
                     b.Property<int>("Status")
                         .HasColumnType("integer");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasColumnType("text");
 
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
@@ -52,9 +53,6 @@ namespace Moisture.Backend.Api.Migrations
                         .HasColumnType("boolean");
 
                     b.HasKey("Id");
-
-                    b.HasIndex("PlantId")
-                        .IsUnique();
 
                     b.ToTable("Devices");
                 });
@@ -123,20 +121,33 @@ namespace Moisture.Backend.Api.Migrations
                     b.ToTable("Users");
                 });
 
-            modelBuilder.Entity("Moisture.Backend.Api.Models.Entities.Device", b =>
+            modelBuilder.Entity("PlantDevice", b =>
                 {
-                    b.HasOne("Moisture.Backend.Api.Models.Entities.Plant", "Plant")
-                        .WithOne("Device")
-                        .HasForeignKey("Moisture.Backend.Api.Models.Entities.Device", "PlantId")
+                    b.Property<int>("DeviceId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("PlantId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("DeviceId", "PlantId");
+
+                    b.HasIndex("PlantId");
+
+                    b.ToTable("PlantDevice");
+                });
+
+            modelBuilder.Entity("PlantDevice", b =>
+                {
+                    b.HasOne("Moisture.Backend.Api.Models.Entities.Device", null)
+                        .WithMany()
+                        .HasForeignKey("DeviceId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.Navigation("Plant");
-                });
-
-            modelBuilder.Entity("Moisture.Backend.Api.Models.Entities.Plant", b =>
-                {
-                    b.Navigation("Device")
+                    b.HasOne("Moisture.Backend.Api.Models.Entities.Plant", null)
+                        .WithMany()
+                        .HasForeignKey("PlantId")
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 #pragma warning restore 612, 618

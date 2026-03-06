@@ -8,9 +8,8 @@ public class Plant
     public string? Location { get; set; }
     public string? Notes { get; set; }
 
-    public Device Device { get; set; } = default!;
+    public ICollection<Device> Devices { get; set; } = new List<Device>();
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 }
-

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { API } from '../lib/ApiService';
-import type { AddPlantBody } from '../lib/types';
+import type { CreatePlantBody } from '../lib/types';
 import { useToast } from './Toast';
 
 type PlantCreateModalProps = {
@@ -20,11 +20,6 @@ export function PlantCreateModal({
   const [location, setLocation] = useState('');
   const [notes, setNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [advanced, setAdvanced] = useState(false);
-  const [battery, setBattery] = useState<number | ''>('');
-  const [moisture, setMoisture] = useState<number | ''>('');
-  const [status, setStatus] = useState<'ok' | 'fault' | 'offline'>('ok');
-  const [watering, setWatering] = useState(false);
 
   if (!open) return null;
 
@@ -32,37 +27,25 @@ export function PlantCreateModal({
     e.preventDefault();
     setSubmitting(true);
     try {
-      const device = advanced
-        ? {
-            status,
-            battery: battery === '' ? undefined : Number(battery),
-            moisture: moisture === '' ? undefined : Number(moisture),
-            watering,
-          }
-        : undefined;
-
-      await API.addPlant({
+      const body: CreatePlantBody = {
         name,
         species,
-        location: location || null,
-        notes: notes || null,
-        device,
-      } as AddPlantBody);
-
+        location: location || undefined,
+        notes: notes || undefined,
+      };
+      await API.addPlant(body);
       clearForm();
       onConfirm();
-
       show('Plant added', 'success');
     } catch (e: unknown) {
-      show(e instanceof Error ? e.message : 'Failed to create new plant', 'error');
+      show(
+        e instanceof Error ? e.message : 'Failed to create new plant',
+        'error'
+      );
     } finally {
       setSubmitting(false);
     }
   }
-
-  const handleBackdropClick = () => {
-    handleCancel();
-  };
 
   const handleCancel = () => {
     clearForm();
@@ -70,15 +53,10 @@ export function PlantCreateModal({
   };
 
   const clearForm = () => {
-    // Clear form
     setName('');
     setSpecies('');
     setLocation('');
     setNotes('');
-    setBattery('');
-    setMoisture('');
-    setWatering(false);
-    setStatus('ok');
   };
 
   const stopPropagation = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -86,11 +64,14 @@ export function PlantCreateModal({
   };
 
   return (
-    <div className="modal modal-open" onClick={handleBackdropClick}>
+    <div className="modal modal-open" onClick={() => handleCancel()}>
       <div className="modal-box" onClick={stopPropagation}>
         <div className="card bg-base-100 shadow">
           <div className="card-body">
             <h2 className="card-title">Add plant</h2>
+            <p className="text-sm opacity-70">
+              You can link devices later on the plant detail page.
+            </p>
             <form onSubmit={onSubmit} className="space-y-3">
               <div>
                 <label className="label">
@@ -137,83 +118,13 @@ export function PlantCreateModal({
                 </div>
               </div>
 
-              <div className="collapse bg-base-200">
-                <input
-                  type="checkbox"
-                  checked={advanced}
-                  onChange={(e) => setAdvanced(e.target.checked)}
-                />
-                <div className="collapse-title font-medium">
-                  Device defaults (optional)
-                </div>
-                <div className="collapse-content grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="label">
-                      <span className="label-text">Status</span>
-                    </label>
-                    <select
-                      className="select select-bordered w-full"
-                      value={status}
-                      onChange={(e) => setStatus(e.target.value as 'ok' | 'fault' | 'offline')}
-                    >
-                      <option value="ok">ok</option>
-                      <option value="fault">fault</option>
-                      <option value="offline">offline</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="label">
-                      <span className="label-text">Battery (0–100)</span>
-                    </label>
-                    <input
-                      type="number"
-                      min={0}
-                      max={100}
-                      className="input input-bordered w-full"
-                      value={battery}
-                      onChange={(e) =>
-                        setBattery(
-                          e.target.value === '' ? '' : Number(e.target.value)
-                        )
-                      }
-                    />
-                  </div>
-                  <div>
-                    <label className="label">
-                      <span className="label-text">Moisture (0–100)</span>
-                    </label>
-                    <input
-                      type="number"
-                      min={0}
-                      max={100}
-                      className="input input-bordered w-full"
-                      value={moisture}
-                      onChange={(e) =>
-                        setMoisture(
-                          e.target.value === '' ? '' : Number(e.target.value)
-                        )
-                      }
-                    />
-                  </div>
-                  <label className="label cursor-pointer">
-                    <span className="label-text">Watering ON</span>
-                    <input
-                      type="checkbox"
-                      className="toggle"
-                      checked={watering}
-                      onChange={(e) => setWatering(e.target.checked)}
-                    />
-                  </label>
-                </div>
-              </div>
-
               <div className="card-actions justify-end">
                 <button
                   type="button"
                   className="btn btn-ghost"
                   onClick={handleCancel}
                 >
-                  Cancel asd
+                  Cancel
                 </button>
                 <button
                   className={`btn btn-primary ${submitting ? 'loading' : ''}`}

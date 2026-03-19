@@ -45,7 +45,7 @@ export function parsePlantListQuery(query: PlantListQuery): string {
 
   return new URLSearchParams(
     Object.entries(rawParams).filter(
-      ([, v]) => v !== undefined && v !== ''
-    ) as [string, string][]
+      ([, v]) => v !== undefined && v !== '',
+    ) as [string, string][],
   ).toString();
 }

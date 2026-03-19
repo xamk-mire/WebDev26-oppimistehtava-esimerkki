@@ -21,19 +21,26 @@ export default function PlantCard({
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState(false);
 
+  const devices = plant.devices ?? [];
+  const firstDevice = devices[0];
+  const wateringDevices = devices.filter((d) => d.deviceType === 'Watering');
+  const hasWatering = wateringDevices.length > 0;
+
   const handleWaterToggle = async () => {
+    if (!hasWatering) return;
     setBusy(true);
     try {
-      const upd = await API.togglePlantWatering(plant.id);
-      plant.device.watering = upd.device.watering;
-      show(
-        upd.device?.watering
-          ? 'Watering is turned ON'
-          : 'Watering is turned OFF',
-        'success'
+      const updated = await API.togglePlantWatering(plant.id);
+      plant.devices = updated.devices;
+      const anyOn = updated.devices.some(
+        (d) => d.deviceType === 'Watering' && d.watering,
       );
+      show(anyOn ? 'Watering turned ON' : 'Watering turned OFF', 'success');
     } catch (e: unknown) {
-      show(e instanceof Error ? e.message : 'Failed to change Watering status', 'error');
+      show(
+        e instanceof Error ? e.message : 'Failed to change watering status',
+        'error',
+      );
     } finally {
       setBusy(false);
     }
@@ -51,11 +58,10 @@ export default function PlantCard({
           <div className="flex items-start justify-between gap-2">
             <h3 className="card-title">{plant.name}</h3>
             <div
-              className={`badge ${StatusBadge(
-                plant.device?.status
-              )} badge-neon`}
+              className={`badge ${StatusBadge(firstDevice?.status)} badge-neon`}
             >
-              {plant.device?.status ?? 'no-device'}
+              {firstDevice?.status ??
+                (devices.length > 0 ? 'devices' : 'no devices')}
             </div>
           </div>
 
@@ -64,13 +70,20 @@ export default function PlantCard({
             {plant.location ? ` • ${plant.location}` : ''}
           </p>
 
-          <div className="flex gap-2 text-sm mt-2 items-center">
-            <div className="badge badge-accent">
-              Moist {plant.device?.moisture ?? '-'}
-            </div>
-            <div className="badge badge-primary badge-accent">
-              Batt {plant.device?.battery ?? '-'}
-            </div>
+          <div className="flex gap-2 text-sm mt-2 items-center flex-wrap">
+            {firstDevice ? (
+              <>
+                <div className="badge badge-accent">
+                  Moist {firstDevice.moisture ?? '-'}
+                </div>
+                <div className="badge badge-primary badge-accent">
+                  Batt {firstDevice.battery ?? '-'}
+                </div>
+              </>
+            ) : null}
+            {devices.length > 1 ? (
+              <div className="badge badge-ghost">{devices.length} devices</div>
+            ) : null}
           </div>
           <div className="flex items-center gap-2 mt-4">
             <label className="flex items-center gap-1 cursor-pointer">
@@ -78,18 +91,20 @@ export default function PlantCard({
               <input
                 type="checkbox"
                 className="toggle toggle-sm"
-                checked={!!plant.device?.watering}
+                checked={wateringDevices.some((d) => d.watering)}
                 onChange={handleWaterToggle}
-                disabled={busy || !plant.device}
+                disabled={busy || !hasWatering}
               />
               <span className="text-xs">ON</span>
             </label>
             <div
               className={`badge ${
-                plant.device?.watering ? 'badge-accent' : 'badge-neutral'
+                wateringDevices.some((d) => d.watering)
+                  ? 'badge-accent'
+                  : 'badge-neutral'
               }`}
             >
-              {plant.device?.watering ? 'Watering' : 'Idle'}
+              {wateringDevices.some((d) => d.watering) ? 'Watering' : 'Idle'}
             </div>
           </div>
         </div>
@@ -116,7 +131,7 @@ export default function PlantCard({
         <div className="modal-box">
           <h3 className="font-bold text-lg">Delete the plant?</h3>
           <p className="py-2">
-            Action will also delete the device connected to the plant.
+            The plant will be removed. Linked devices are not deleted.
           </p>
           <div className="modal-action">
             <button className="btn" onClick={() => setOpen(false)}>

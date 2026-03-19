@@ -38,7 +38,7 @@ export default function PlantsPage() {
     // reset offset when filters/sort change
     if (
       ['q', 'status', 'watering', 'species', 'sort', 'order', 'limit'].includes(
-        key
+        key,
       )
     ) {
       next.set('offset', '0');
@@ -57,7 +57,7 @@ export default function PlantsPage() {
 
   const query: PlantListQuery = useMemo(
     () => parseURLSearchParams(params),
-    [params]
+    [params],
   );
 
   const uiFilters = {

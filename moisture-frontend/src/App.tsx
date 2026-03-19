@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './auth/AuthContext';
 import PlantsPage from './pages/PlantsPage';
 import PlantDetailPage from './pages/PlantDetailPage';
+import DevicesPage from './pages/DevicesPage';
 import './index.css';
 import { PrivateRoute } from './auth/PrivateRoute';
 import LoginPage from './auth/LoginPage';
@@ -14,7 +15,7 @@ export default function App() {
     <BrowserRouter>
       <AuthProvider>
         <ToastProvider>
-          <Navbar></Navbar>
+          <Navbar />
           <Routes>
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
@@ -31,6 +32,14 @@ export default function App() {
               element={
                 <PrivateRoute>
                   <PlantDetailPage />
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/devices"
+              element={
+                <PrivateRoute>
+                  <DevicesPage />
                 </PrivateRoute>
               }
             />
